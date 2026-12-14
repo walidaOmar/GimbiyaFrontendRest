@@ -11,7 +11,7 @@ const PRECEDENCE_OPTIONS = [
   { value: 'level2,wholesale,node', label: 'Level 2 rate first, then wholesale, then the node rate' },
   { value: 'node,wholesale,level2', label: 'Always the node rate (ignore wholesale and Level 2 rates)' },
 ]
-const SPLIT_PARTS = [['affiliate', 'Affiliate'], ['platform', 'Platform'], ['merchant', 'Merchant'], ['rider', 'Rider']]
+const SPLIT_PARTS = [['affiliate', 'Affiliate'], ['platform', 'Platform (CEO / Dev)'], ['merchant', 'Merchant'], ['rider', 'Rider'], ['stateWelfare', 'State welfare'], ['platformReserve', 'Platform reserve']]
 const sum = (obj) => SPLIT_PARTS.reduce((total, [key]) => total + (Number(obj?.[key]) || 0), 0)
 
 function NumberField({ label, value, onChange, suffix, step = '0.1', disabled = false }) {
@@ -34,8 +34,8 @@ function toForm(config) {
     fee: config.platformFeePct,
     deliveryNaira: (config.deliveryFeeKobo ?? 150000) / 100,
     precedence: (config.ratePrecedence || ['wholesale', 'level2', 'node']).join(','),
-    referred: { ...config.splitReferred },
-    organic: { ...config.splitOrganic },
+    referred: { stateWelfare: 0, platformReserve: 0, ...config.splitReferred },
+    organic: { stateWelfare: 0, platformReserve: 0, ...config.splitOrganic },
     proNaira: config.subscription.proKobo / 100,
     legendaryNaira: config.subscription.legendaryKobo / 100,
     reason: '',
@@ -131,13 +131,13 @@ export default function HQRevenue() {
                   <p className="section-label">{title}</p>
                   <Badge color={ok ? 'green' : 'red'}>Total {sum(form[key])}%</Badge>
                 </div>
-                <div className="grid gap-4 md:grid-cols-4">
+                <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
                   {SPLIT_PARTS.map(([part, label]) => (
                     <NumberField key={part} label={label} suffix="%" step="1" value={form[key][part]}
                       onChange={(value) => set({ [key]: { ...form[key], [part]: value } })} />
                   ))}
                 </div>
-                {!ok && <p className="text-xs text-danger mt-2">The four parts must add up to exactly 100.</p>}
+                {!ok && <p className="text-xs text-danger mt-2">The six parts must add up to exactly 100.</p>}
               </Card>
             ))}
 

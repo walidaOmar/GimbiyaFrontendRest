@@ -249,6 +249,7 @@ export const groupOrderApi = {
 export const regionApi = {
   tree:       () => api.get('/regions/tree'),
   overview:   (params) => api.get('/regions/overview', { params }),
+  welfare:    (params) => api.get('/regions/welfare', { params }),
   updateNode: (key, data) => api.patch(`/regions/nodes/${encodeURIComponent(key)}`, data),
 }
 

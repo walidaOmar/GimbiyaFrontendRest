@@ -23,6 +23,8 @@ function NodeHeader({ title, description, actions }) {
 
 export function RegionalOverview() {
   const query = useOverview()
+  // State Welfare fund of this node (decision D20). A failed or empty read shows 0 rather than hiding the overview.
+  const welfare = useQuery({ queryKey: ['region-welfare'], queryFn: () => regionApi.welfare().then((response) => response.data.data), retry: false })
   return (
     <div>
       <NodeHeader title="Regional overview" description="Territory health across your commercial node." />
@@ -38,6 +40,7 @@ export function RegionalOverview() {
               <StatCard label="Service providers" value={data.services} icon={Wrench} />
               <StatCard label="Fulfilment success" value={data.fulfilment?.successRate == null ? '—' : `${data.fulfilment.successRate}%`} icon={Truck} color="text-success" />
               <StatCard label="Waiver utilisation" value={data.waiver ? `${data.waiver.utilisationPct}%` : '—'} icon={Ticket} color="text-warning" />
+              <StatCard label="State welfare fund" value={formatNaira(welfare.data?.balanceKobo ?? 0)} icon={Building2} color="text-success" />
             </div>
             <Card><p className="section-label mb-2">Repeat activity</p><p className="text-sm text-text-m"><span className="text-text-p font-semibold">{data.repeatRelationships}</span> relationships have made two or more purchases.</p></Card>
           </div>
