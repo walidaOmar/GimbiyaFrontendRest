@@ -4,6 +4,7 @@ import { motion }          from 'framer-motion'
 import { Mail, Lock, User, Phone, Eye, EyeOff, ArrowRight } from 'lucide-react'
 import { authApi }         from '../../api/index.js'
 import { STATE_OPTIONS }   from '../../config/regions.js'
+import ResendCodeButton    from '../../components/auth/ResendCodeButton.jsx'
 import { Button, Input, Select } from '../../components/ui/index.jsx'
 import toast               from 'react-hot-toast'
 
@@ -15,6 +16,7 @@ export default function Register() {
   const [verifyCode, setVCode] = useState('')
   const [verifyLoad, setVLoad] = useState(false)
   const [errors, setErrors] = useState({})
+  const [emailSent, setEmailSent] = useState(true) // false when the backend could not send the first code
 
   const [form, setForm] = useState({
     name: '', email: '', password: '', phone: '',
@@ -41,14 +43,18 @@ export default function Register() {
 
     setLoad(true)
     try {
-      await authApi.signup({
+      const { data } = await authApi.signup({
         name: form.name,
         email: form.email,
         password: form.password,
         phone: form.phone,
         assignedState: form.assignedState,
       })
-      toast.success('Account created! Check your email for a verification code.')
+      // The account exists either way. Only claim the email was sent when the backend says so.
+      const delivered = data?.emailSent !== false
+      setEmailSent(delivered)
+      if (delivered) toast.success('Account created! Check your email for a verification code.')
+      else toast('Account created, but we could not send your code. Tap Resend code.', { icon: '⚠️' })
       setStep(2)
     } catch (err) {
       toast.error(err.response?.data?.message || 'Registration failed')
@@ -102,7 +108,9 @@ export default function Register() {
           <p className="font-body text-text-m text-sm">
             {step === 1
               ? 'Create your free shopper account in seconds'
-              : `We sent a 6-digit code to ${form.email}`}
+              : emailSent
+                ? `We sent a 6-digit code to ${form.email}`
+                : `We could not send a code to ${form.email}. Use Resend code below.`}
           </p>
         </div>
 
@@ -179,6 +187,8 @@ export default function Register() {
                 iconRight={!verifyLoad && <ArrowRight className="w-4 h-4" />}>
                 {verifyLoad ? 'Verifying...' : 'Verify & Continue'}
               </Button>
+
+              <ResendCodeButton email={form.email} initialCooldown={emailSent ? 60 : 0} />
 
               <button type="button" onClick={() => setStep(1)}
                 className="w-full font-mono text-xs text-text-m hover:text-brass transition-colors text-center mt-2">

@@ -6,7 +6,7 @@ import {
   Landmark, CreditCard, ArrowLeft, Plus, Store, Users, Package,
 } from 'lucide-react'
 import { storeApi } from '../../api/index.js'
-import { STATE_OPTIONS, getRegionLabel } from '../../config/regions.js'
+import { STAFF_STATE_OPTIONS, getRegionLabel } from '../../config/regions.js'
 import toast from 'react-hot-toast'
 
 const FLOOR_OPTIONS = [
@@ -192,7 +192,7 @@ function BranchFormModal({ storeState, staff, onClose, onSubmit, loading }) {
           />
           <div className="grid grid-cols-2 gap-3">
             <select value={form.assignedState} onChange={(e) => setForm((p) => ({ ...p, assignedState: e.target.value }))} className="bg-midnight border border-border rounded-lg px-4 py-2.5 text-sm text-text-p">
-              {STATE_OPTIONS.map((region) => <option key={region.value} value={region.value}>{region.label}</option>)}
+              {STAFF_STATE_OPTIONS.map((region) => <option key={region.value} value={region.value}>{region.label}</option>)}
             </select>
             <select value={form.buildingFloor} onChange={(e) => setForm((p) => ({ ...p, buildingFloor: e.target.value }))} className="bg-midnight border border-border rounded-lg px-4 py-2.5 text-sm text-text-p">
               {FLOOR_OPTIONS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}

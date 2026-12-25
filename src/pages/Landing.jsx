@@ -8,6 +8,7 @@ import {
 import { LiveTicker } from '../components/layout/LiveTicker.jsx'
 import { useMallStore } from '../store/mallStore.js'
 import { STATE_OPTIONS } from '../config/regions.js'
+import CityPresenceLine from '../components/landing/CityPresenceLine.jsx'
 
 const FADE_UP = {
   hidden: { opacity: 0, y: 24 },
@@ -248,6 +249,7 @@ export default function Landing() {
             </button>
           ))}
         </div>
+        <CityPresenceLine />
 
         {/* CTA to shop */}
         <div className="text-center">

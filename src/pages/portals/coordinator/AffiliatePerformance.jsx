@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { performanceApi } from '../../../api/v21.js'
 import { useAuthStore } from '../../../store/authStore.js'
-import { STATE_OPTIONS, getRegionLabel } from '../../../config/regions.js'
+import { STAFF_STATE_OPTIONS, getRegionLabel } from '../../../config/regions.js'
 import { PageHeader, QueryState } from '../../../components/ui/Polish.jsx'
 import { Card, Badge } from '../../../components/ui/index.jsx'
 
@@ -27,7 +27,7 @@ export default function AffiliatePerformance() {
   const queryClient = useQueryClient()
   const user = useAuthStore((state) => state.user)
   const isCoordinator = user?.role === 'developer_coordinator'
-  const [node, setNode] = useState(isCoordinator ? user.assignedState : STATE_OPTIONS[0].value)
+  const [node, setNode] = useState(isCoordinator ? user.assignedState : STAFF_STATE_OPTIONS[0].value)
   const [month, setMonth] = useState(lagosMonthNow())
 
   const query = useQuery({
@@ -51,7 +51,7 @@ export default function AffiliatePerformance() {
           <>
             {!isCoordinator && (
               <select className="input" value={node} onChange={(event) => setNode(event.target.value)}>
-                {STATE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                {STAFF_STATE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
             )}
             <input type="month" className="input" value={month} onChange={(event) => setMonth(event.target.value)} />

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { productApi } from '../../api/index.js'
-import { STATE_OPTIONS } from '../../config/regions.js'
+import { STAFF_STATE_OPTIONS } from '../../config/regions.js'
 
 const naira = (kobo) => `₦${(kobo / 100).toLocaleString()}`
 
@@ -25,7 +25,7 @@ export default function ProductPicker({ node, onNodeChange, selected, onChange }
     <div className="space-y-3">
       <div className="grid gap-3 md:grid-cols-2">
         <select className="input" value={node} onChange={(event) => { onNodeChange(event.target.value); setPage(1) }}>
-          {STATE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          {STAFF_STATE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
         <input className="input" placeholder="Search products…" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} />
       </div>

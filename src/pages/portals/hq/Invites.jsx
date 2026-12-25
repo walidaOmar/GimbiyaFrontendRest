@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import { Copy } from 'lucide-react'
 import { inviteApi, inviteExtraApi } from '../../../api/v21.js'
 import { useAuthStore } from '../../../store/authStore.js'
-import { STATE_OPTIONS, getRegionLabel } from '../../../config/regions.js'
+import { STAFF_STATE_OPTIONS, getRegionLabel } from '../../../config/regions.js'
 import { PageHeader, QueryState } from '../../../components/ui/Polish.jsx'
 import { Card, Badge, Button, Input, Select } from '../../../components/ui/index.jsx'
 
@@ -23,7 +23,7 @@ export default function Invites() {
 
   const options = useQuery({ queryKey: ['invite-options'], queryFn: () => inviteExtraApi.options().then((r) => r.data.data) })
   const list = useQuery({ queryKey: ['invites'], queryFn: () => inviteApi.list().then((r) => r.data) })
-  const [form, setForm] = useState({ email: '', name: '', role: '', assignedState: STATE_OPTIONS[0].value, businessType: '', businessName: '', storeId: '', affiliateId: '' })
+  const [form, setForm] = useState({ email: '', name: '', role: '', assignedState: STAFF_STATE_OPTIONS[0].value, businessType: '', businessName: '', storeId: '', affiliateId: '' })
   const [lastLink, setLastLink] = useState(null)
 
   const opts = options.data
@@ -69,7 +69,7 @@ export default function Invites() {
               <Input label="Email" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
               <Input label="Name (optional)" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               <Select label="Role" value={role} onChange={(e) => setForm({ ...form, role: e.target.value })} options={opts.roles} />
-              {needsNode && <Select label="Market" value={form.assignedState} onChange={(e) => setForm({ ...form, assignedState: e.target.value })} options={STATE_OPTIONS} />}
+              {needsNode && <Select label="Market" value={form.assignedState} onChange={(e) => setForm({ ...form, assignedState: e.target.value })} options={STAFF_STATE_OPTIONS} />}
               {fixedNode && <p className="text-xs text-text-m self-end pb-3">Market: {getRegionLabel(fixedNode)} (your own)</p>}
               {role === 'business_owner' && <>
                 <Select label="Type of business" value={businessType} onChange={(e) => setForm({ ...form, businessType: e.target.value })} options={opts.businessTypes} />

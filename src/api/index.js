@@ -53,6 +53,7 @@ export const authApi = {
   login:         (data)  => api.post('/auth/login', data),
   logout:        ()      => api.post('/auth/logout'),
   verifyEmail:   (code, email) => api.post('/auth/verify-email', { code, email }),
+  resendVerification: (email) => api.post('/auth/resend-verification', { email }),
   forgotPassword:(email) => api.post('/auth/forgot-password', { email }),
   resetPassword: (token, password) => api.post(`/auth/reset-password/${token}`, { password }),
   checkAuth:     ()      => api.get('/auth/check-auth'),
