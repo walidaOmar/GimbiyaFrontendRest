@@ -6,9 +6,10 @@ import { productApi, propertyApi, serviceCatalogApi } from '../api/index.js'
 import { useAuthStore } from '../store/authStore.js'
 import { useCartV2 } from '../store/cartV2Store.js'
 import { Badge, Button, Card, EmptyState, Input, Modal, Select, Spinner } from '../components/ui/index.jsx'
-import { Building2, Filter, MapPin, Package, Search, ShoppingBag, ShoppingCart, Wrench, X } from 'lucide-react'
+import { Building2, Cpu, Factory, Filter, Hammer, HeartPulse, House, MapPin, Package, Search, Shirt, ShoppingBag, ShoppingCart, Sprout, Utensils, Wrench, X } from 'lucide-react'
 import { formatNaira } from '../utils/index.js'
 import { STATE_OPTIONS, getRegionLabel } from '../config/regions.js'
+import { BUSINESS_CLASSIFICATION } from '../config/businessClassification.js'
 
 const PROPERTY_MODULE_ENABLED = import.meta.env.VITE_ENABLE_PROPERTY_MODULE === 'true'
 
@@ -17,6 +18,15 @@ const TIER_BADGE = { consumer: ['Retail', 'blue'], wholesale: ['Wholesale', 'amb
 const PRICING_LABEL = { FIXED: 'fixed price', HOURLY: 'per hour', PER_UNIT: 'per item', QUOTE: 'quote needed', INSPECTION: 'inspection first' }
 const EMPTY_FILTERS = { search: '', assignedState: '', category: '', sort: 'newest', minNaira: '', maxNaira: '' }
 const prettyCategory = (slug) => String(slug || '').replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())
+const categoryLabel = (slug) => SHOP_CATEGORIES.find((item) => item.value === slug)?.label || prettyCategory(slug)
+const CATEGORY_ICONS = {
+  food_grocery: Utensils, fashion: Shirt, beauty: HeartPulse, electronics: Cpu, home_lifestyle: House,
+  consumer_goods: ShoppingBag, fashion_distribution: Shirt, building_materials: Hammer,
+  agricultural_inputs: Sprout, industrial_supplies: Factory,
+  food_manufacturing: Utensils, textile_manufacturing: Shirt, chemical_manufacturing: Factory,
+  construction_manufacturing: Hammer, equipment_manufacturing: Cpu,
+}
+const SHOP_CATEGORIES = BUSINESS_CLASSIFICATION.flatMap((sector) => sector.categories)
 
 function ProductCard({ product, onAdd }) {
   const [qty, setQty] = useState(product.minimumOrderQuantity || 1)
@@ -32,7 +42,7 @@ function ProductCard({ product, onAdd }) {
         {product.stock <= 10 && <div className="absolute top-3 right-3"><Badge color="amber">Only {product.stock} left</Badge></div>}
       </div>
       <div className="p-4 flex flex-col flex-1">
-        <p className="font-mono text-[10px] uppercase text-text-m truncate">{prettyCategory(product.categorySlug)} · {getRegionLabel(product.assignedState)}</p>
+        <p className="font-mono text-[10px] uppercase text-text-m truncate">{categoryLabel(product.categorySlug)} · {getRegionLabel(product.assignedState)}</p>
         <h3 className="font-body font-semibold text-text-p mt-1 mb-1">{product.name}</h3>
         <p className="font-mono text-[10px] text-text-m mb-3">Sold by {product.sellerName || 'a verified merchant'}</p>
         <div className="flex items-baseline gap-2">
@@ -88,7 +98,7 @@ export default function UnifiedMarketplace() {
   const [attachTo, setAttachTo] = useState(null)
 
   const productParams = Object.fromEntries(Object.entries({
-    limit: 48, search: applied.search, assignedState: applied.assignedState, category: applied.category, sort: applied.sort,
+    limit: 48, search: applied.search, assignedState: applied.assignedState, categorySlug: applied.category, sort: applied.sort,
     minPriceKobo: applied.minNaira ? Math.round(Number(applied.minNaira) * 100) : '', maxPriceKobo: applied.maxNaira ? Math.round(Number(applied.maxNaira) * 100) : '',
   }).filter(([, value]) => value !== ''))
   const productsQuery = useQuery({ queryKey: ['products', productParams, user?._id], queryFn: () => productApi.getCatalog(productParams).then((r) => r.data), enabled: tab === 'products', staleTime: 30000 })
@@ -176,7 +186,20 @@ export default function UnifiedMarketplace() {
         <Button onClick={() => apply()}>Apply</Button>
         <Button variant="ghost" onClick={reset} aria-label="Clear filters"><X className="w-4 h-4" /></Button>
       </div>}
-      {tab !== 'properties' && categories.length > 0 && <div className="flex flex-wrap gap-2">
+      {tab === 'products' && <div>
+        <p className="input-label">Shop by category</p>
+        <div className="flex flex-wrap gap-2">
+          {SHOP_CATEGORIES.map((category) => {
+            const Icon = CATEGORY_ICONS[category.value] || Package
+            return <button key={category.value} onClick={() => pickCategory(category.value)}
+              aria-pressed={applied.category === category.value}
+              className={`flex items-center gap-2 rounded-btn border px-3 py-2 text-xs ${applied.category === category.value ? 'border-brass bg-brass text-midnight' : 'border-border text-text-m hover:border-brass/40 hover:text-text-p'}`}>
+              <Icon className="w-4 h-4" />{category.label}
+            </button>
+          })}
+        </div>
+      </div>}
+      {tab === 'services' && categories.length > 0 && <div className="flex flex-wrap gap-2">
         {categories.map((category) => <button key={category} onClick={() => pickCategory(category)}
           className={`px-3 py-1 rounded-full text-xs border ${applied.category === category ? 'bg-brass text-midnight border-brass' : 'border-border text-text-m hover:text-text-p'}`}>{prettyCategory(category)}</button>)}
       </div>}

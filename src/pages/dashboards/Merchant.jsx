@@ -13,11 +13,13 @@ import {
   Modal, Input, Select, EmptyState, Skeleton, Spinner,
 } from '../../components/ui/index.jsx'
 import toast from 'react-hot-toast'
+import { getCategories, getSubcategories } from '../../config/businessClassification.js'
+import { getVerifiedMerchantClassification } from '../../utils/productCategory.js'
 
 const FLOOR_OPTIONS  = [{ value:'LEVEL_1', label:'Level 1 — Commerce' }, { value:'LEVEL_2', label:'Level 2 — Industry' }]
 const EMPTY_FORM = {
   name: '', descriptionText: '', priceKobo: '', initialStock: '',
-  categorySlug: '', assignedState: STATE_OPTIONS[1].value, buildingFloor: 'LEVEL_1',
+  categorySlug: '', subcategory: '', assignedState: STATE_OPTIONS[1].value, buildingFloor: 'LEVEL_1', unit: 'piece', imageUrls: [],
 }
 
 export default function MerchantDashboard() {
@@ -29,6 +31,9 @@ export default function MerchantDashboard() {
   const [newPrice, setNewPrice]   = useState('')
   const [form, setForm]           = useState(EMPTY_FORM)
   const [errors, setErrors]       = useState({})
+  const classification = getVerifiedMerchantClassification(user)
+  const sector = classification?.value || ''
+  const categories = getCategories(sector)
 
   // ── Queries ────────────────────────────────────────────────────────────────
   const { data: listingsData, isLoading: listLoad } = useQuery({
@@ -87,6 +92,8 @@ export default function MerchantDashboard() {
     if (!form.priceKobo || Number(form.priceKobo) < 1) e.priceKobo = 'Enter a valid price in Kobo'
     if (form.initialStock === '')              e.initialStock = 'Stock quantity is required'
     if (!form.categorySlug)                    e.categorySlug = 'Category is required'
+    if (!form.subcategory)                     e.subcategory = 'Subcategory is required'
+    if (!classification)                       e.categorySlug = 'Verified store business type is required'
     return e
   }
 
@@ -94,8 +101,14 @@ export default function MerchantDashboard() {
     const errs = validateForm()
     if (Object.keys(errs).length) { setErrors(errs); return }
     publishMut.mutate({
-      ...form,
-      priceKobo:    Number(form.priceKobo),
+      name: form.name,
+      descriptionText: form.descriptionText,
+      categorySlug: form.categorySlug,
+      subcategory: form.subcategory,
+      buildingFloor: form.buildingFloor,
+      unit: form.unit || 'piece',
+      imageUrls: form.imageUrls,
+      basePriceKobo: Number(form.priceKobo),
       initialStock: Number(form.initialStock),
     })
   }
@@ -130,7 +143,11 @@ export default function MerchantDashboard() {
           <h1 className="font-display text-3xl font-bold text-text-p">Store Manager</h1>
           <p className="font-mono text-xs text-text-m mt-1">{user?.assignedState} · {user?.email}</p>
         </div>
-        <Button variant="primary" onClick={() => setAddModal(true)}
+        <Button variant="primary" disabled={!classification} onClick={() => {
+          const first = categories[0]?.value || ''
+          setForm({ ...EMPTY_FORM, categorySlug: first, subcategory: getSubcategories(sector, first)[0] || '' })
+          setAddModal(true)
+        }}
           icon={<Plus className="w-4 h-4" />}>
           New Listing
         </Button>
@@ -166,7 +183,11 @@ export default function MerchantDashboard() {
           ) : !listings.length ? (
             <EmptyState icon={Package} title="No Listings Yet"
               description="Publish your first product to start selling."
-              action={<Button variant="primary" onClick={() => setAddModal(true)}>Create First Listing</Button>}
+              action={<Button variant="primary" disabled={!classification} onClick={() => {
+                const first = categories[0]?.value || ''
+                setForm({ ...EMPTY_FORM, categorySlug: first, subcategory: getSubcategories(sector, first)[0] || '' })
+                setAddModal(true)
+              }}>Create First Listing</Button>}
             />
           ) : (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -342,10 +363,24 @@ export default function MerchantDashboard() {
             value={form.priceKobo} onChange={set('priceKobo')} error={errors.priceKobo} />
           <Input label="Initial Stock *" type="number" placeholder="50"
             value={form.initialStock} onChange={set('initialStock')} error={errors.initialStock} />
-          <Input label="Category Slug *" placeholder="textiles"
-            value={form.categorySlug} onChange={set('categorySlug')} error={errors.categorySlug} />
+          <Select label="Category *" value={form.categorySlug}
+            onChange={(event) => setForm((current) => ({
+              ...current,
+              categorySlug: event.target.value,
+              subcategory: getSubcategories(sector, event.target.value)[0] || '',
+            }))} options={categories.map((item) => ({ value: item.value, label: item.label }))} />
+          <Select label="Subcategory *" value={form.subcategory}
+            onChange={set('subcategory')}
+            options={getSubcategories(sector, form.categorySlug).map((item) => ({ value: item, label: item }))} />
           <Input label="Description" placeholder="Optional product description"
             value={form.descriptionText} onChange={set('descriptionText')} />
+          <Input label="Unit" placeholder="piece, bag, carton"
+            value={form.unit} onChange={set('unit')} />
+          <Input label="Photo links" placeholder="One URL per line"
+            value={(form.imageUrls || []).join('\n')} onChange={(event) => setForm((current) => ({
+              ...current,
+              imageUrls: event.target.value.split('\n').map((url) => url.trim()).filter(Boolean),
+            }))} />
           <Select label="State" value={form.assignedState}
             onChange={set('assignedState')} options={STATE_OPTIONS} />
           <Select label="Floor" value={form.buildingFloor}

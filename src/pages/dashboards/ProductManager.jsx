@@ -1,21 +1,19 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { Package, Plus, AlertTriangle, Tag, Search, Pencil, PackagePlus } from 'lucide-react'
+import { Package, Plus, AlertTriangle, Tag, Search, Pencil, PackagePlus, Archive } from 'lucide-react'
 import { productApi } from '../../api/index.js'
 import { pricingApi, subscriptionApi } from '../../api/v21.js'
 import { useAuthStore } from '../../store/authStore.js'
 import { Button, Card, Badge, Modal, Input, Select } from '../../components/ui/index.jsx'
 import { PageHeader, QueryState } from '../../components/ui/Polish.jsx'
 import { formatNaira } from '../../utils/index.js'
+import { getCategories, getSubcategories } from '../../config/businessClassification.js'
+import { getVerifiedMerchantClassification, isOwnedProduct } from '../../utils/productCategory.js'
+import ProductEditModal from '../../components/products/ProductEditModal.jsx'
 
-const CATEGORIES = [
-  ['groceries', 'Groceries and foodstuff'], ['fashion', 'Fashion and textiles'], ['electronics', 'Electronics and accessories'],
-  ['household', 'Home and household'], ['building', 'Building materials and hardware'], ['agriculture', 'Agriculture and farm inputs'],
-  ['industrial', 'Industrial and commercial supplies'], ['office', 'Office, school and business supplies'],
-].map(([value, label]) => ({ value, label }))
 const FLOORS = [{ value: 'LEVEL_1', label: 'Level 1' }, { value: 'LEVEL_2', label: 'Level 2' }]
-const EMPTY = { name: '', descriptionText: '', baseNaira: '', stock: '', categorySlug: 'groceries', buildingFloor: 'LEVEL_1', unit: 'piece', minimumOrderQuantity: '1', imageUrl: '', bulkMinQty: '', bulkNaira: '' }
+const EMPTY = { name: '', descriptionText: '', baseNaira: '', stock: '', categorySlug: '', subcategory: '', buildingFloor: 'LEVEL_1', unit: 'piece', minimumOrderQuantity: '1', imageUrl: '', bulkMinQty: '', bulkNaira: '' }
 const err = (e, fallback) => e?.response?.data?.message || fallback
 const toKobo = (naira) => Math.round(Number(naira) * 100)
 
@@ -29,6 +27,13 @@ export default function ProductManager() {
   const [filter, setFilter] = useState('all')
   const [editing, setEditing] = useState(null) // { product, naira }
   const [restocking, setRestocking] = useState(null) // { product, units }
+  const [editDetails, setEditDetails] = useState(null)
+  const [archiveTarget, setArchiveTarget] = useState(null)
+
+  const classification = getVerifiedMerchantClassification(user)
+  const sector = classification?.value || ''
+  const categories = getCategories(sector)
+  const categoryOptions = categories.map((item) => ({ value: item.value, label: item.label }))
 
   const list = useQuery({ queryKey: ['my-listings'], queryFn: () => productApi.getMyListings().then((r) => r.data) })
   const plan = useQuery({ queryKey: ['my-plan'], queryFn: () => subscriptionApi.me().then((r) => r.data.data), retry: false })
@@ -43,6 +48,16 @@ export default function ProductManager() {
     mutationFn: (body) => productApi.create(body),
     onSuccess: ({ data }) => { toast.success(`Published. Customers pay ${formatNaira(data.priceKobo)}.`); setModal(false); setForm(EMPTY); setErrors({}); refresh() },
     onError: (e) => toast.error(err(e, 'Could not publish')),
+  })
+  const updateDetails = useMutation({
+    mutationFn: ({ product, body }) => productApi.update(product._id, body),
+    onSuccess: () => { toast.success('Product updated'); setEditDetails(null); refresh() },
+    onError: (e) => toast.error(err(e, 'Could not update the product')),
+  })
+  const archive = useMutation({
+    mutationFn: (product) => productApi.archive(product._id),
+    onSuccess: () => { toast.success('Product archived; order history is unchanged'); setArchiveTarget(null); refresh() },
+    onError: (e) => toast.error(err(e, 'Could not archive the product')),
   })
   const toggle = useMutation({ mutationFn: (p) => productApi.toggle(p._id, !p.isActive), onSuccess: refresh, onError: (e) => toast.error(err(e, 'Could not update')) })
   const reprice = useMutation({
@@ -66,11 +81,14 @@ export default function ProductManager() {
     if (form.name.trim().length < 3) next.name = 'Enter at least 3 characters'
     if (!(Number(form.baseNaira) > 0)) next.baseNaira = 'Enter the price you want to receive'
     if (form.stock === '' || Number(form.stock) < 0) next.stock = 'Enter the stock quantity'
+    if (!classification) next.categorySlug = 'Your verified store business type is required'
+    if (!form.categorySlug) next.categorySlug = 'Select a category'
+    if (!form.subcategory) next.subcategory = 'Select a subcategory'
     setErrors(next)
     if (Object.keys(next).length) return
     create.mutate({
       name: form.name.trim(), descriptionText: form.descriptionText, basePriceKobo: toKobo(form.baseNaira), initialStock: Number(form.stock),
-      categorySlug: form.categorySlug, buildingFloor: form.buildingFloor, unit: form.unit || 'piece',
+      categorySlug: form.categorySlug, subcategory: form.subcategory, buildingFloor: form.buildingFloor, unit: form.unit || 'piece',
       minimumOrderQuantity: Number(form.minimumOrderQuantity) || 1, imageUrls: form.imageUrl ? [form.imageUrl.trim()] : [],
       bulkPricingTiers: Number(form.bulkMinQty) > 1 && Number(form.bulkNaira) > 0 ? [{ minQty: Number(form.bulkMinQty), priceKobo: toKobo(form.bulkNaira) }] : [],
     })
@@ -87,7 +105,16 @@ export default function ProductManager() {
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Product Manager" title="Marketplace inventory" description={`${user?.name} · ${node}`}
-        actions={<Button disabled={atLimit} icon={<Plus className="w-4 h-4" />} onClick={() => { setForm(EMPTY); setErrors({}); setModal(true) }}>Add product</Button>} />
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={atLimit || !classification} icon={<Plus className="w-4 h-4" />} onClick={() => {
+              const firstCategory = categories[0]?.value || ''
+              setForm({ ...EMPTY, categorySlug: firstCategory, subcategory: getSubcategories(sector, firstCategory)[0] || '' })
+              setErrors({})
+              setModal(true)
+            }}>Add product</Button>
+          </div>
+        } />
 
       {plan.data && (
         <Card className="flex flex-wrap items-center justify-between gap-3">
@@ -127,7 +154,17 @@ export default function ProductManager() {
                   <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
                     <Button size="sm" variant="secondary" icon={<Pencil className="w-3 h-3" />} onClick={() => setEditing({ product: p, naira: String(p.basePriceKobo / 100) })}>Price</Button>
                     <Button size="sm" variant="secondary" icon={<PackagePlus className="w-3 h-3" />} onClick={() => setRestocking({ product: p, units: '' })}>Restock</Button>
+                    {isOwnedProduct(p, user) && <Button size="sm" variant="secondary" icon={<Pencil className="w-3 h-3" />} onClick={() => setEditDetails({
+                      product: p,
+                      name: p.name || '',
+                      descriptionText: p.descriptionText || '',
+                      imageUrls: (p.imageUrls || []).join('\n'),
+                      categorySlug: p.categorySlug || '',
+                      subcategory: p.subcategory || '',
+                      unit: p.unit || 'piece',
+                    })}>Edit</Button>}
                     <Button size="sm" variant="ghost" onClick={() => toggle.mutate(p)}>{p.isActive ? 'Hide' : 'Show'}</Button>
+                    {isOwnedProduct(p, user) && <Button size="sm" variant="ghost" icon={<Archive className="w-3 h-3" />} onClick={() => setArchiveTarget(p)}>Archive</Button>}
                   </div>
                 </div>
               </Card>
@@ -140,8 +177,14 @@ export default function ProductManager() {
         <form onSubmit={submit} className="space-y-4">
           <div className="grid md:grid-cols-2 gap-4">
             <Input label="Product name *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
-            <Select label="Category" value={form.categorySlug} onChange={(e) => setForm({ ...form, categorySlug: e.target.value })} options={CATEGORIES} />
+            <Select label="Category *" value={form.categorySlug} onChange={(e) => setForm({
+              ...form,
+              categorySlug: e.target.value,
+              subcategory: getSubcategories(sector, e.target.value)[0] || '',
+            })} options={categoryOptions} error={errors.categorySlug} />
           </div>
+          <Select label="Subcategory *" value={form.subcategory} onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
+            options={getSubcategories(sector, form.categorySlug).map((item) => ({ value: item, label: item }))} error={errors.subcategory} />
           <div><label className="input-label">Description</label><textarea className="input resize-none w-full" rows={2} value={form.descriptionText} onChange={(e) => setForm({ ...form, descriptionText: e.target.value })} /></div>
           <div className="grid md:grid-cols-3 gap-4">
             <Input label="Your price (₦) *" type="number" min="1" value={form.baseNaira} onChange={(e) => setForm({ ...form, baseNaira: e.target.value })} error={errors.baseNaira}
@@ -178,6 +221,27 @@ export default function ProductManager() {
           <div className="flex justify-end gap-3"><Button variant="secondary" onClick={() => setRestocking(null)}>Cancel</Button><Button loading={restock.isPending} onClick={() => restock.mutate(restocking)}>Add stock</Button></div>
         </div>}
       </Modal>
+
+      <ProductEditModal
+        editDetails={editDetails}
+        setEditDetails={setEditDetails}
+        sector={sector}
+        categoryOptions={categoryOptions}
+        isOwner={(product) => isOwnedProduct(product, user)}
+        updateDetails={updateDetails}
+        onError={(message) => toast.error(message)}
+      />
+
+      <Modal open={Boolean(archiveTarget)} onClose={() => setArchiveTarget(null)} title="Archive product" size="sm">
+        {archiveTarget && <div className="space-y-4">
+          <p className="text-sm text-text-m">Archive <b className="text-text-p">{archiveTarget.name}</b>? It will leave active marketplace listings, while existing order history remains intact.</p>
+          <div className="flex justify-end gap-3"><Button variant="secondary" onClick={() => setArchiveTarget(null)}>Cancel</Button><Button variant="danger" loading={archive.isPending} onClick={() => {
+            if (!isOwnedProduct(archiveTarget, user)) return toast.error('You cannot archive another merchant’s product')
+            archive.mutate(archiveTarget)
+          }}>Archive</Button></div>
+        </div>}
+      </Modal>
+
     </div>
   )
 }
