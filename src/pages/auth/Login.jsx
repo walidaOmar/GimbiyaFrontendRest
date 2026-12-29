@@ -37,6 +37,10 @@ export default function Login() {
       const dest = from || ROLE_ROUTES[user.role] || '/dashboard/mall'
       navigate(dest, { replace: true })
     } catch (err) {
+      if (err.response?.data?.code === 'EMAIL_VERIFICATION_REQUIRED') {
+        navigate('/verify-email', { state: { email: err.response.data.email || form.email } })
+        return
+      }
       const msg = err.response?.data?.message || 'Login failed'
       toast.error(msg)
       if (msg.toLowerCase().includes('password')) {

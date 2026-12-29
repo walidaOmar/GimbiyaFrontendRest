@@ -70,6 +70,21 @@ export default function MallCart() {
     }
   }
 
+  const clearCart = async () => {
+    if (!window.confirm('Clear all items from your cart?')) return
+    setBusy(true)
+    try {
+      const { data: server } = await cartV2Api.getCart()
+      for (const row of server.data?.items || []) await cartV2Api.removeItem(row._id)
+      cart.clear()
+      toast.success('Cart cleared.')
+    } catch (error) {
+      toast.error(apiMsg(error, 'Could not clear your saved cart'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   if (user?._id && cart.ownerId !== user._id) {
     return <div className="max-w-4xl"><PageHeader eyebrow="Gimbiya Mall" title="Your cart" /><Card className="text-sm text-text-m">Loading your saved cart…</Card></div>
   }
@@ -95,7 +110,7 @@ export default function MallCart() {
   return (
     <div className="max-w-4xl">
       <PageHeader eyebrow="Gimbiya Mall" title="Your cart" description={`Items from different sellers are split into separate parts, each with its own handover code.${node ? ` Shopping in ${getRegionLabel(node)}.` : ''}`}
-        actions={<button className="btn btn-ghost btn-sm" onClick={() => cart.clear()}>Clear cart</button>} />
+        actions={<button className="btn btn-ghost btn-sm" disabled={busy} onClick={clearCart}>Clear cart</button>} />
 
       <div className="grid lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-3">

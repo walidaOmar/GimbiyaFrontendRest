@@ -111,7 +111,7 @@ export function ResetPassword() {
 
   const validate = () => {
     const e = {}
-    if (!form.password || form.password.length < 6) e.password = 'Password must be at least 6 characters'
+    if (!form.password || form.password.length < 8) e.password = 'Password must be at least 8 characters'
     if (form.password !== form.confirm) e.confirm = 'Passwords do not match'
     return e
   }
@@ -176,7 +176,7 @@ export function ResetPassword() {
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-m" />
                   <input
                     type={showPw ? 'text' : 'password'}
-                    placeholder="At least 6 characters"
+                    placeholder="At least 8 characters"
                     value={form.password}
                     onChange={(e) => { setForm(p => ({ ...p, password: e.target.value })); setErrors(p => ({ ...p, password: '' })) }}
                     className={`input pl-10 pr-10 ${errors.password ? 'border-danger' : ''}`}

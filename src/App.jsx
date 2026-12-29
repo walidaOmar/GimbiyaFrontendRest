@@ -8,11 +8,14 @@ import { useAuthStore }                            from './store/authStore.js'
 import { Navbar }                                  from './components/layout/Navbar.jsx'
 import { DashboardLayout }                         from './components/layout/DashboardLayout.jsx'
 import { Spinner }                                 from './components/ui/index.jsx'
+import { CookieNotice }                            from './components/layout/CookieNotice.jsx'
+import { SiteFooter }                              from './components/layout/SiteFooter.jsx'
 
 // ── Lazy pages ────────────────────────────────────────────────────────────────
 const Landing          = lazy(() => import('./pages/Landing.jsx'))
 const Login            = lazy(() => import('./pages/auth/Login.jsx'))
 const Register         = lazy(() => import('./pages/auth/Register.jsx'))
+const VerifyEmail      = lazy(() => import('./pages/auth/VerifyEmail.jsx'))
 const ForgotPassword   = lazy(() => import('./pages/auth/ForgotReset.jsx').then(m => ({ default: m.ForgotPassword })))
 const ResetPassword    = lazy(() => import('./pages/auth/ForgotReset.jsx').then(m => ({ default: m.ResetPassword })))
 const CEODashboard     = lazy(() => import('./pages/dashboards/CEOBrassDashboard.jsx'))
@@ -69,6 +72,7 @@ const HqStoresPage = wrap('HqStoresPage')
 const HqUsersPage = wrap('HqUsersPage')
 const UnifiedMarketplace = lazy(() => import('./pages/UnifiedMarketplace.jsx'))
 const PropertyDetail = PROPERTY_MODULE_ENABLED ? lazy(() => import('./pages/PropertyDetail.jsx')) : null
+const Legal = lazy(() => import('./pages/Legal.jsx'))
 
 const HQ_ROLES = ['ceo', 'super_admin']
 const CEO_ROLES = ['ceo', 'super_admin']
@@ -113,7 +117,13 @@ function DashboardRedirect() {
 }
 
 function PublicLayout({ children }) {
-  return <div className="min-h-screen bg-midnight"><Navbar />{children}</div>
+  return (
+    <div id="top" className="min-h-screen bg-midnight">
+      <Navbar />
+      {children}
+      <SiteFooter />
+    </div>
+  )
 }
 
 function CheckoutPaymentRoute() {
@@ -147,16 +157,28 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
+          <a
+            href="#main-content"
+            className="fixed left-3 top-3 z-[100] -translate-y-24 rounded-btn bg-brass px-4 py-2 font-semibold text-midnight focus:translate-y-0"
+          >
+            Skip to main content
+          </a>
           <Suspense fallback={<PageLoader />}>
             <DeepLinkHandler />
+            <div id="main-content" tabIndex="-1">
             <Routes>
               {/* Public */}
               <Route path="/" element={<PublicLayout><Landing /></PublicLayout>} />
               <Route path="/login" element={<RequireGuest><PublicLayout><Login /></PublicLayout></RequireGuest>} />
               <Route path="/register" element={<RequireGuest><PublicLayout><Register /></PublicLayout></RequireGuest>} />
+              <Route path="/verify-email" element={<PublicLayout><VerifyEmail /></PublicLayout>} />
               <Route path="/invite/:token" element={<PublicLayout><AcceptInvite /></PublicLayout>} />
               <Route path="/forgot-password" element={<PublicLayout><ForgotPassword /></PublicLayout>} />
               <Route path="/reset-password/:token" element={<PublicLayout><ResetPassword /></PublicLayout>} />
+              <Route path="/privacy" element={<PublicLayout><Legal type="privacy" /></PublicLayout>} />
+              <Route path="/terms" element={<PublicLayout><Legal type="terms" /></PublicLayout>} />
+              <Route path="/refund" element={<PublicLayout><Legal type="refund" /></PublicLayout>} />
+              <Route path="/cookies" element={<PublicLayout><Legal type="cookies" /></PublicLayout>} />
               <Route path="/unauthorized" element={<PublicLayout><div className="min-h-[70vh] flex items-center justify-center"><div className="card text-center"><p className="section-label mb-2">Access denied</p><h1 className="font-display text-2xl font-bold">Unauthorized</h1><p className="text-text-m mt-2">Your role cannot access this dashboard.</p></div></div></PublicLayout>} />
 
               {/* Protected dashboards */}
@@ -248,7 +270,9 @@ export default function App() {
                 </PublicLayout>
               } />
             </Routes>
+            </div>
           </Suspense>
+          <CookieNotice />
 
           <Toaster position="top-right" toastOptions={{
             style: {

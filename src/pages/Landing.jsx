@@ -9,6 +9,7 @@ import { LiveTicker } from '../components/layout/LiveTicker.jsx'
 import { useMallStore } from '../store/mallStore.js'
 import { STATE_OPTIONS } from '../config/regions.js'
 import CityPresenceLine from '../components/landing/CityPresenceLine.jsx'
+import { FAQ } from '../components/landing/FAQ.jsx'
 
 const FADE_UP = {
   hidden: { opacity: 0, y: 24 },
@@ -18,7 +19,7 @@ const FADE_UP = {
 const STATS = [
   { value: '3',      label: 'Nigerian States' },
   { value: '7',      label: 'Operational Roles' },
-  { value: '98.5%',  label: 'Fulfillment Rate' },
+  { value: 'Escrow',  label: 'Protected Payments' },
   { value: '₦500M',  label: 'Year 1 GMV Target' },
 ]
 
@@ -364,17 +365,7 @@ export default function Landing() {
       </section>
 
       {/* ── FOOTER ─────────────────────────────────────────────────────────── */}
-      <footer className="border-t border-border py-8 px-4">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="font-display font-bold text-brass">Gimbiya Mall</span>
-            <span className="font-mono text-xs text-text-d">Strategic Ecosystem & Governance Architecture</span>
-          </div>
-          <p className="font-mono text-xs text-text-d">
-            © 2026 Gimbiya Mall · Ado Bayero Mall · Tafawa Balewa Refinery · Sardauna Market
-          </p>
-        </div>
-      </footer>
+      <FAQ />
     </div>
   )
 }

@@ -159,7 +159,7 @@ export default function MerchantDashboard() {
         <StatCard label="Active Listings" value={activeListings}  icon={ToggleRight} color="text-success" />
         <StatCard label="Released (Net)"  value={`₦${((settleSummary.totalReleasedNaira || 0) / 1000).toFixed(1)}K`}
           icon={DollarSign} />
-        <StatCard label="Fulfillment"     value="98.7%" change="Target >98.5%" icon={TrendingUp}
+        <StatCard label="Fulfillment"     value="Tracked" change="Live order status" icon={TrendingUp}
           color="text-success" />
       </div>
 

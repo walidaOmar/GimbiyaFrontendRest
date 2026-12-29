@@ -10,7 +10,7 @@ const TICKER_ITEMS = [
   { label: 'RIDERS ACTIVE',  value: '63',         color: '#F59E0B' },
   { label: 'ESCROW LOCKED',  value: '₦8.4M',      color: '#C8A84B' },
   { label: 'KYC PENDING',    value: '12',         color: '#F59E0B' },
-  { label: 'DELIVERIES',     value: '98.7% OTD',  color: '#00D98B' },
+  { label: 'DELIVERIES',     value: 'LIVE TRACKING',  color: '#00D98B' },
 ]
 
 export function LiveTicker({ dark = false }) {
