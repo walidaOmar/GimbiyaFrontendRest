@@ -10,12 +10,12 @@ import { PageHeader, QueryState } from '../../components/ui/Polish.jsx'
 import { formatNaira } from '../../utils/index.js'
 import { getCategories, getSubcategories } from '../../config/businessClassification.js'
 import { getVerifiedMerchantClassification, isOwnedProduct } from '../../utils/productCategory.js'
+import { createProductRequestBody } from '../../utils/productRequestBodies.js'
 import ProductEditModal from '../../components/products/ProductEditModal.jsx'
 
 const FLOORS = [{ value: 'LEVEL_1', label: 'Level 1' }, { value: 'LEVEL_2', label: 'Level 2' }]
 const EMPTY = { name: '', descriptionText: '', baseNaira: '', stock: '', categorySlug: '', subcategory: '', buildingFloor: 'LEVEL_1', unit: 'piece', minimumOrderQuantity: '1', imageUrl: '', bulkMinQty: '', bulkNaira: '' }
 const err = (e, fallback) => e?.response?.data?.message || fallback
-const toKobo = (naira) => Math.round(Number(naira) * 100)
 
 export default function ProductManager() {
   const qc = useQueryClient()
@@ -86,12 +86,7 @@ export default function ProductManager() {
     if (!form.subcategory) next.subcategory = 'Select a subcategory'
     setErrors(next)
     if (Object.keys(next).length) return
-    create.mutate({
-      name: form.name.trim(), descriptionText: form.descriptionText, basePriceKobo: toKobo(form.baseNaira), initialStock: Number(form.stock),
-      categorySlug: form.categorySlug, subcategory: form.subcategory, buildingFloor: form.buildingFloor, unit: form.unit || 'piece',
-      minimumOrderQuantity: Number(form.minimumOrderQuantity) || 1, imageUrls: form.imageUrl ? [form.imageUrl.trim()] : [],
-      bulkPricingTiers: Number(form.bulkMinQty) > 1 && Number(form.bulkNaira) > 0 ? [{ minQty: Number(form.bulkMinQty), priceKobo: toKobo(form.bulkNaira) }] : [],
-    })
+    create.mutate(createProductRequestBody(form))
   }
 
   const shown = products.filter((p) => {

@@ -1,5 +1,6 @@
 import { Button, Input, Modal, Select } from '../ui/index.jsx'
 import { getSubcategories } from '../../config/businessClassification.js'
+import { updateProductRequestBody } from '../../utils/productRequestBodies.js'
 
 export default function ProductEditModal({
   editDetails,
@@ -19,14 +20,7 @@ export default function ProductEditModal({
 
     updateDetails.mutate({
       product: editDetails.product,
-      body: {
-        name: editDetails.name.trim(),
-        descriptionText: editDetails.descriptionText,
-        imageUrls: editDetails.imageUrls.split('\n').map((url) => url.trim()).filter(Boolean),
-        categorySlug: editDetails.categorySlug,
-        subcategory: editDetails.subcategory,
-        unit: editDetails.unit.trim() || 'piece',
-      },
+      body: updateProductRequestBody(editDetails),
     })
   }
 

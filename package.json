@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node src/config/regions.test.mjs && node src/config/productCategory.test.mjs"
+    "test": "node src/config/regions.test.mjs && node src/config/productCategory.test.mjs && node src/utils/productRequestBodies.test.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.51.0",
